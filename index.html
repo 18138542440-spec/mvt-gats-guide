@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f9fc">
+<meta name="description" content="独立分析 MVT Gats 的库存展示、三种下单方式、付款核验和发货前质检。附尺码交互示例与同类站点部署成本对比。">
+<meta name="referrer" content="no-referrer">
+<title>MVT Gats 网站拆解 · 站点观察</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232750e5'/%3E%3Cpath d='M6 12L16 6L26 12L16 18ZM6 17L16 23L26 17M6 22L16 28L26 22' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--blue:#234fe6;--ink:#121c34;--sub:#536079;--quiet:#64718a;--line:#dce2ed;--fog:#f5f7fb;--pale:#eaf0ff;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--paper:white;--radius:18px;--head:74px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:calc(var(--head) + 16px)}body,h1,h2,h3,h4,p,ol,ul,dl,dd,figure{margin:0}body{font:15px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}button,a,input,summary{font:inherit;-webkit-tap-highlight-color:transparent}button,a{color:inherit;text-decoration:none}button{border:0;background:none;cursor:pointer;padding:0}button,input{appearance:none}button:disabled{cursor:default}a,button,summary{touch-action:manipulation}a,button,.step{transition:color .17s,background .17s,border-color .17s,box-shadow .17s,transform .17s}button:active:not(:disabled){transform:translateY(1px)}:focus-visible{outline:3px solid #7391fc;outline-offset:4px}svg{display:block}svg.ico{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}svg.tiny{width:15px;height:15px}h1,h2,h3,h4{line-height:1.3}p{color:var(--sub)}[hidden]{display:none!important}.wrap{width:min(1160px,89%);margin:auto}.row,.brand,nav,.tools,.inline,.tag,.sources a,.section-no,.tabs button,.small-link,.searchbutton,.share,.routeLink,.action{display:flex;align-items:center}.row{justify-content:space-between;gap:20px}.inline{gap:8px}.mono,.section-no,.tag{font-family:var(--mono);font-variant-numeric:tabular-nums}.skip{position:fixed;top:-120px;z-index:20;padding:10px;background:white}.skip:focus{top:0}.top{height:var(--head);border-bottom:1px solid var(--line);background:rgba(255,255,255,.95);backdrop-filter:blur(20px);position:sticky;top:0;z-index:10}.top>.wrap{height:100%}.brand{gap:10px;font-size:20px;font-weight:780;letter-spacing:-.7px;white-space:nowrap}.brand svg{width:34px;height:34px;color:var(--blue)}nav{height:100%;gap:clamp(16px,2.3vw,35px)}nav a{position:relative;display:flex;align-items:center;height:100%;font-size:14px;font-weight:550;color:var(--sub);white-space:nowrap}nav a.on,nav a:hover,.small-link:hover,.sources a:hover{color:var(--blue)}nav a.on:after{content:"";position:absolute;bottom:-1px;height:3px;width:100%;background:currentColor;border-radius:4px}.tools{gap:12px}.searchbutton,.share,.mobileMenu{height:38px;border-radius:10px;gap:8px;font-size:13px;font-weight:560}.searchbutton{color:var(--sub);padding:0 10px;background:#f5f7fa;border:1px solid #e6eaf1}.searchbutton svg{width:17px}.searchbutton kbd{display:grid;place-items:center;background:white;border-radius:4px;border:1px solid var(--line);width:19px;height:21px;margin-left:8px;font:12px var(--mono)}.share{background:var(--ink);color:#fff;padding:0 15px}.share:hover{background:var(--blue)}.share svg{width:16px}.mobileMenu{display:none}
+.hero{position:relative;overflow:hidden;background:linear-gradient(110deg,#f8f9fc 15%,#f4f7fd 75%,#edf2fc);border-bottom:1px solid var(--line)}.hero:before{content:"";position:absolute;inset:0 0 0 30%;background-image:linear-gradient(#8fa7d32b 1px,transparent 1px),linear-gradient(90deg,#8fa7d32b 1px,transparent 1px);background-position:50% 50%;background-size:32px 32px;mask-image:linear-gradient(90deg,transparent,#000 52%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 52%)}.heroGrid{position:relative;display:grid;grid-template-columns:46% 54%;align-items:center;padding:56px 0 51px}.intro{position:relative;z-index:2}.eyebrow{display:flex;align-items:center;gap:13px;color:var(--quiet);font-size:13px;font-weight:550}.eyebrow strong,.section-no{color:var(--blue);font-weight:650;display:flex;align-items:center;gap:10px}.eyebrow strong:before{content:"";width:8px;height:8px;background:currentColor;border-radius:50%}.eyebrow time{font:12px var(--mono);letter-spacing:.35px;border-left:1px solid #bac4d9;padding-left:13px}.hero h1{margin:23px 0 20px;font-size:clamp(48px,5.35vw,76px);letter-spacing:-.052em;line-height:1.08;font-weight:800}.hero h1 span{display:block;font:800 1.08em/1.02 Arial,sans-serif;letter-spacing:-.056em;margin-bottom:8px}.hero h1 i{color:var(--blue);font-style:normal;font-family:Arial,sans-serif;margin-left:.035em}.intro>p{max-width:436px;font-size:16px;line-height:1.85;text-wrap:pretty}.heroLinks{display:flex;align-items:center;gap:24px;margin-top:29px;flex-wrap:wrap}.action{gap:17px;background:var(--blue);color:white;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:650;box-shadow:0 4px 12px #244ad51a}.action:hover{background:#173dc4;transform:translateY(-2px)}.small-link,.routeLink{color:var(--ink);gap:6px;font-weight:600;font-size:14px}.small-link svg{width:16px}
+.illustration{position:relative;width:100%;aspect-ratio:620 / 377;isolation:isolate;--p:#2858c9;user-select:none}.shoe{position:absolute;inset:9.3% 1% auto -1%;transform:rotate(-7deg);filter:drop-shadow(0px 16px 12px rgba(32,53,98,.14));transition:transform .5s cubic-bezier(.2,.9,.25,1);z-index:1}.shoe svg{width:100%;height:auto}.illustration:before{content:"";position:absolute;bottom:13%;left:11%;right:9%;height:17%;border-radius:100%;background:radial-gradient(ellipse at center,#1e3c7930,transparent 70%);filter:blur(9px)}.drawing{width:100%;height:100%;position:absolute;inset:0;overflow:visible;z-index:2;pointer-events:none}.drawing text{fill:#264da5;font:550 13px var(--mono);letter-spacing:.4px}.drawing .line{stroke:var(--p);fill:none;stroke-width:1.15}.drawing .point{fill:var(--blue);stroke:#fff;stroke-width:2.5}.drawing .spot{fill:#3562ea26;stroke:#3562ea45}.fig-controls{display:flex;align-items:center;gap:6px;position:absolute;top:1%;left:7%;z-index:3}.fig-controls span{font-size:12px;color:#416095;font-weight:600;margin-right:4px}.fig-controls button{font:600 13px var(--mono);padding:8px 13px;border-radius:7px;border:1px solid #bccbec;background:#f8faff;color:#3d5d9a}.fig-controls button[aria-pressed="true"]{background:var(--blue);color:white;border-color:var(--blue)}.fig-controls button:hover{border-color:var(--blue)}.illustration.v3 .shoe{transform:rotate(-5deg) scale(.984)}.figcaption{font-size:12px;letter-spacing:.1px;color:var(--quiet);text-align:center;position:absolute;bottom:-4%;width:100%}
+.part{padding:68px 0;border-bottom:1px solid var(--line)}.part.alt{background:#f7f9fc}.section-no{font:600 12px var(--mono);letter-spacing:.8px;margin-bottom:13px}.section-no:before{height:2px;width:22px;content:"";background:var(--blue)}.part h2{font-size:clamp(27px,2.5vw,36px);letter-spacing:-.035em;font-weight:750}.secTop{align-items:flex-end;margin-bottom:30px}.secTop p,.lead{font-size:15px;margin-top:10px;line-height:1.8}.tag{display:inline-flex;white-space:nowrap;font:500 12px/1.5 inherit;border:1px solid #d5deee;background:white;padding:4px 10px;font-size:12px;border-radius:6px;color:var(--sub);gap:6px}.tag:before{content:"";width:6px;height:6px;border-radius:50%;background:#24755d}.tag.suggest:before{background:#bd7926}.tabs{display:flex;align-items:stretch;gap:10px}.tabs button{gap:9px;justify-content:center;font-size:14px;font-weight:600;color:var(--sub);border:1px solid var(--line);border-radius:10px;padding:11px 17px;background:white}.tabs button[aria-pressed=true]{border-color:#b0c4ff;background:#edf2ff;color:#2047cc}.tabs button:hover,.searchbutton:hover{border-color:#93aef5}.tabs button svg{width:18px}
+.route-card{display:grid;grid-template-columns:30% 1fr;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;min-height:290px;box-shadow:0 5px 26px #19377405}.route-intro{padding:32px;background:#f3f6fc;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start}.route-intro .overline{color:var(--blue);font:600 12px var(--mono);letter-spacing:1.1px}.route-intro h3{font-size:25px;letter-spacing:-.8px;margin:12px 0}.route-intro p{font-size:14px;line-height:1.8;margin:0 0 20px}.routeLink{margin-top:auto;color:var(--blue);font-size:13px}.path{display:grid;grid-template-columns:1fr 1fr;gap:22px 34px;list-style:none;padding:33px;align-content:center;counter-reset:step}.path li{position:relative;padding-left:39px;counter-increment:step}.path li:before{content:counter(step,decimal-leading-zero);font:600 12px var(--mono);background:#ecf1ff;color:var(--blue);border-radius:50%;width:29px;height:29px;display:grid;place-items:center;position:absolute;left:0;top:-2px}.path h4{font-size:16px;margin-bottom:6px}.path p{font-size:13.5px;line-height:1.65}.footnote{display:flex;align-items:flex-start;gap:8px;color:var(--quiet);font-size:13px;line-height:1.7;margin-top:18px}.footnote svg{margin-top:3px;width:16px;height:16px}.footnote a,.textlink{color:#244ed8;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#b6c6ed}
+
+.split{display:grid;grid-template-columns:1.02fr 1fr;gap:clamp(34px,6vw,92px);align-items:center}.notes h3,.panel h3{font-size:18px;margin:4px 0 8px}.notes{display:grid;gap:19px}.notes>div+div{border-top:1px solid var(--line);padding-top:18px}.notes p,.panel p{font-size:14px}.inventory{background:#fff;padding:26px;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 35px #101d3708}.subline{font-size:12px;letter-spacing:.9px;color:var(--quiet);font-weight:550}.inventory .row{gap:10px}.inventory h3{font-size:21px;letter-spacing:-.5px;margin:5px 0}.inventory .badge{font-size:12px;color:#36538a;background:#edf2ff;padding:4px 10px;border-radius:6px;white-space:nowrap}.sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:22px 0 16px}.sizes button{color:#171d2d;min-height:70px;line-height:1.4;border:1px solid #dce1eb;border-radius:9px;font:600 17px var(--mono);background:#fff}.sizes small{display:block;font:500 12px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin-top:6px}.sizes .low{background:#f6f7fa;color:#717a8c;border-style:dashed;border-color:#bfc7d7}.sizes button:hover{border-color:var(--blue)}.sizes button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink);box-shadow:0 4px 12px #101a3826}.demoResult{background:var(--fog);padding:15px 16px;border-radius:10px;min-height:100px}.demoResult p{font-size:13px;margin-top:5px}.demoResult strong{display:flex;align-items:center;gap:9px;font-size:15px}.demoResult strong:before{content:"";width:8px;height:8px;border-radius:50%;background:#188061}.demoResult.warn strong:before{background:#c98531}.caption{font-size:12px;margin-top:15px;color:var(--quiet)}
+.pays{display:grid;grid-template-columns:1.2fr .83fr;gap:48px;align-items:start}.paylist{margin:0}.paylist>div{display:grid;grid-template-columns:132px 1fr;gap:18px;padding:17px 0;border-bottom:1px solid var(--line)}.paylist>div:first-child{padding-top:2px}.paylist dt{font-weight:700;font-size:16px}.paylist dd{font-size:14px;color:var(--sub)}.calc{position:relative;padding:27px 30px;background:#14213e;border-radius:18px;color:#fff;overflow:hidden}.calc h3{font-size:20px}.calc p{color:#c6d0e4;font-size:13px}.calc .monolabel{color:#adc2ff;font:600 12px var(--mono);letter-spacing:1px}.money{display:flex;align-items:center;gap:12px;border:1px solid #536280;background:#203051;border-radius:10px;padding:8px 14px;font-size:21px;margin:8px 0 18px}.money:focus-within{outline:2px solid #aec4ff}.money input{min-width:0;background:none;border:0;color:white;outline:0;flex:1;width:100%;font:600 24px/1.45 var(--mono);-moz-appearance:textfield}.money input::-webkit-inner-spin-button{appearance:none}.money span{font:13px var(--mono);color:#c2d0ec}.calc label{display:block;margin-top:21px;font-size:13px;color:#dce6fb}.calc .fee{font-size:14px;color:#d4dcef;gap:8px}.calc .total{border-top:1px solid #384766;margin:14px 0;padding-top:14px;gap:8px}.calc .total strong{font-size:30px;letter-spacing:-.7px}.calc a{color:white;text-decoration:underline;text-underline-offset:3px}.calc .row{flex-wrap:wrap}.risk{background:#fff9f0;border:1px solid #eedfc6;border-radius:12px;display:flex;gap:12px;align-items:flex-start;padding:17px 20px;font-size:14px;margin-top:26px;color:#70522a}.risk .ico{margin-top:2px}.risk a{text-decoration:underline;text-underline-offset:3px}
+.evidence{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:35px}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:24px 26px}.panel h3{display:flex;align-items:center;gap:9px;margin-top:0}.panel h3 svg{color:var(--blue)}.panel p+p{margin-top:10px}.subheading{font-size:22px;letter-spacing:-.4px;margin-bottom:18px}.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.plan{display:flex;flex-direction:column}.plan strong{display:block;color:var(--blue);font-size:31px;letter-spacing:-.8px;margin-bottom:8px}.plan small{font-size:13px;font-weight:500;color:var(--quiet);letter-spacing:0}.plan h4{font-size:16px}.plan p{margin:11px 0 18px}.plan a{margin-top:auto;font-size:13px;display:inline-flex;align-items:center;gap:5px;color:var(--blue)}.reading{display:grid;grid-template-columns:29% 1fr;gap:34px}.reading p{font-size:14px;margin-top:10px}.faq details{border-bottom:1px solid var(--line)}.faq details:first-child{border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:630;display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:16px;padding:19px 0;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"+";font:400 23px/1 var(--mono);color:var(--blue)}details[open] summary:after{content:"−"}details[open] summary,summary:hover{color:var(--blue)}.faq details p{margin:0;padding:0 24px 21px 0;line-height:1.85}.sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}.sources a{justify-content:space-between;font-size:14px;padding:12px 0;border-bottom:1px solid var(--line);gap:8px}.sources svg{color:#657893}footer{padding:25px 0 36px;color:var(--quiet);font-size:12px}footer a{white-space:nowrap}.linkback{font-size:13px;color:var(--ink)}.pop{border:none;border-radius:18px;width:min(92vw,600px);max-height:82dvh;padding:0;margin:clamp(40px,12vh,155px) auto auto;color:var(--ink);box-shadow:0 22px 80px #0c1b4733}.pop::backdrop{background:rgba(17,28,50,.42);backdrop-filter:blur(4px)}body:has(.pop[open]){overflow:hidden}.popInner{padding:20px}.popInput{border-bottom:1px solid var(--line);gap:12px;padding:16px 20px}.popInput input{width:100%;outline:none;border:none;background:none;color:var(--ink);font-size:16px;min-width:0}.popInput button,.round{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:100%;background:var(--fog)}.popInput button:hover,.round:hover{background:var(--pale)}#results{overflow:auto;max-height:55dvh;padding:10px}#results a{display:block;padding:12px;border-radius:10px}#results a:hover,#results a:focus-visible{background:var(--fog)}#results strong{display:block;font-size:15px}#results p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;margin-top:3px;word-break:break-word}#results .empty{padding:12px}#shareURL{width:100%;border:1px solid var(--line);padding:12px;border-radius:8px;font-size:14px;margin:15px 0}.toast{position:fixed;bottom:30px;left:50%;transform:translate(-50%,10px);padding:10px 19px;border-radius:10px;color:#fff;background:var(--ink);opacity:0;transition:opacity .23s,transform .23s;z-index:20;pointer-events:none;max-width:90vw;font-size:14px;text-align:center}.toast.open{opacity:1;transform:translate(-50%,0)}.flash{animation:flash 1.15s ease-out}@keyframes flash{0%{box-shadow:0 0 0 5px #dce6ff}100%{box-shadow:0 0 0 0 transparent}}
+@media(min-width:1050px){#routes{padding-top:55px}}@media(max-width:1110px){.wrap{width:92%}.tools{gap:7px}.searchbutton kbd{display:none}.intro>p{max-width:94%;font-size:15px}.pays{gap:28px}.path{padding:24px;gap:20px}.route-intro{padding:25px}.tabs button{padding:10px 13px}.panel{padding:21px}.hero h1{font-size:60px}.calc{padding:25px 22px}}
+@media(max-width:940px){.searchbutton span,.share span{display:none}.searchbutton,.share{width:37px;justify-content:center;padding:0}.heroGrid{grid-template-columns:45% 55%;padding:42px 0}.hero h1{font-size:52px}.intro>p{font-size:14px}.heroLinks{gap:18px;margin-top:22px}.figcaption{bottom:-9%}.fig-controls{top:-5%}.route-card{grid-template-columns:1fr}.route-intro{border:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 15px}.route-intro .overline{display:none}.route-intro h3{font-size:20px;margin:0}.route-intro p{margin:0;grid-row:2;grid-column:span 2}.routeLink{margin:0}.secTop{flex-wrap:wrap}.pays{grid-template-columns:1fr 1fr;gap:22px}.paylist>div{grid-template-columns:1fr;gap:4px;padding:10px 0}.split{gap:24px}.inventory{padding:18px}.sizes{gap:6px}.reading{grid-template-columns:25% 1fr;gap:20px}.plan h4{font-size:15px}.plans{gap:10px}.plan{padding:17px}.plan strong{font-size:26px}.part{padding:48px 0}.calc .total strong{font-size:26px}}
+@media(max-width:760px){:root{--head:60px}.brand{font-size:18px;gap:8px}.brand svg{width:29px;height:29px}.wrap{width:calc(100% - 38px)}.tools{gap:9px}.mobileMenu{display:grid;place-items:center;width:32px}.mobileMenu svg{width:23px;height:23px}.share,.searchbutton{width:34px;height:34px;border-radius:9px}.top nav{display:none;position:absolute;top:100%;width:100%;left:0;background:white;height:auto;border-bottom:1px solid var(--line);box-shadow:0 15px 30px #1b2e520a;padding:12px 20px}.top nav.open{display:grid;grid-template-columns:repeat(2,1fr);gap:0 16px}.top nav a{height:44px;padding-left:9px;border-radius:6px}.top nav a.on{background:var(--fog)}nav a.on:after{display:none}.heroGrid{grid-template-columns:1fr;gap:27px;padding:34px 0 30px}.hero h1{font-size:clamp(28px,8.45vw,48px);margin:14px 0}.hero h1 span{display:inline;font-size:1.08em;letter-spacing:-.065em;margin:0 .22em 0 0}.hero:before{inset:20% 0 0;mask-image:linear-gradient(transparent,black 65%);-webkit-mask-image:linear-gradient(transparent,black 65%);background-size:25px 25px}.eyebrow{font-size:12px}.eyebrow time{font-size:11px}.intro>p{max-width:530px;font-size:14px;line-height:1.73}.heroLinks{margin-top:16px;gap:20px}.action{font-size:13px;padding:9px 15px;gap:10px}.small-link{font-size:13px}.illustration{max-width:480px;margin:auto}.fig-controls{top:-2%;left:2%;gap:4px}.fig-controls span{font-size:11px}.fig-controls button{font-size:12px;padding:6px 10px}.drawing text{font-size:17px}.figcaption{font-size:11px;bottom:-7%}.part{padding:39px 0}.part h2{font-size:25px;letter-spacing:-.5px}.section-no{margin-bottom:9px;font-size:11px}.secTop{gap:17px;margin-bottom:18px}.secTop p{font-size:14px;margin-top:8px}.secTop>.tag{display:none}.tabs{width:100%;gap:6px}.tabs button{font-size:13px;padding:10px 3px;gap:5px;flex:1;border-radius:9px}.tabs button svg{width:16px}.route-intro,.path{padding:19px}.route-intro h3{font-size:18px}.route-intro p{font-size:13.5px}.path{grid-template-columns:1fr;gap:22px}.path h4{font-size:15px}.path p{font-size:13.5px;margin-top:4px}.path li:not(:last-child):after{content:"";position:absolute;left:14px;top:32px;bottom:-16px;width:1px;background:var(--line)}.split,.pays,.plans,.evidence,.reading{grid-template-columns:1fr}.notes{gap:14px}.notes>div+div{padding-top:14px}.notes h3,.panel h3{font-size:16px}.inventory h3{font-size:19px}.inventory{padding:16px}.sizes button{min-height:62px}.sizes small{font-size:11px}.sizes{margin:16px 0}.demoResult{min-height:0}.paylist>div{grid-template-columns:94px 1fr;gap:10px;padding:15px 0}.paylist dt{font-size:14px}.paylist dd{font-size:13.5px}.risk{font-size:13px;padding:16px;margin-top:18px}.plan{padding:19px}.plan strong{font-size:27px}.plan p{margin:8px 0}.panel{padding:18px}.evidence{gap:10px;margin-bottom:25px}.reading{gap:17px}.reading p{margin-top:7px}.sources{grid-template-columns:1fr}.sources a{font-size:13px}.faq summary{font-size:15px;padding:16px 0}.faq details p{font-size:14px;padding-right:4px}footer .row{align-items:flex-start;gap:12px}footer p{font-size:11.5px}.pop{margin-top:16px}.subheading{font-size:19px}.hero{padding-bottom:8px}}
+@media(max-width:360px){.tabs button svg{display:none}.wrap{width:calc(100% - 30px)}.tab-label{font-size:12px}.hero h1{font-size:8.28vw}.paylist>div{grid-template-columns:1fr;gap:4px}.calc{padding:20px}.fig-controls span{display:none}}@media(prefers-reduced-motion:reduce){*,*::after,*::before{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media print{.top,.tools,.heroLinks,.tabs,.fig-controls,footer .linkback{display:none!important}.part{padding:22px 0}.heroGrid{padding:20px 0}.route-card[hidden]{display:grid!important}.route-card,.inventory,.calc,.panel{break-inside:avoid;margin-bottom:10px}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">跳至正文</a>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="logo" viewBox="0 0 36 36"><path d="M1 11 18 2l17 9-17 9zM1 17l17 9 17-9v5l-17 9-17-9z" fill="currentColor"/><path d="m1 25 17 9 17-9" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="searchIcon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/></symbol>
+<symbol id="shareIcon" viewBox="0 0 24 24"><path d="m7.5 7.7 4.5-4.5 4.5 4.5M12 3.5V15M6.7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.7"/></symbol>
+<symbol id="menuIcon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="upRight" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-3 15a3 3 0 0 1 3-3h14M8 8h7"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM8 10V6a4 4 0 1 1 8 0v4"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5M12 7.8V8"/></symbol>
+<symbol id="dataIcon" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/></symbol>
+<symbol id="pic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 4-4 3 3 6-7 4 5"/></symbol>
+</defs></svg>
+<header class="top"><div class="wrap row">
+<a class="brand" href="#overview"><svg aria-hidden="true"><use href="#logo"/></svg>站点观察</a>
+<nav id="nav" aria-label="页面目录"><a href="#overview" class="on">概览</a><a href="#routes">下单流程</a><a href="#experience">页面交互</a><a href="#payment">支付方式</a><a href="#data">数据与部署</a><a href="#faq">常见问题</a></nav>
+<div class="tools"><button class="searchbutton" id="find" aria-label="搜索报告"><svg class="ico"><use href="#searchIcon"/></svg><span>搜索报告</span><kbd>/</kbd></button>
+<button class="share" id="share" aria-label="分享本页"><svg class="ico"><use href="#shareIcon"/></svg><span>分享</span></button>
+<button class="mobileMenu" id="menu" aria-expanded="false" aria-controls="nav" aria-label="展开目录"><svg class="ico"><use href="#menuIcon"/></svg></button></div>
+</div></header>
+<main id="content">
+<section class="hero" id="overview"><div class="wrap heroGrid">
+<div class="intro"><div class="eyebrow"><strong>跨境电商案例</strong><time datetime="2026-12-15">2026.12.15</time></div>
+<h1><span>MVT Gats</span>网站拆解<i>.</i></h1>
+<p>两个网站，三条下单路径。从查尺码、核对付款到发货前看实拍，一次看懂这家跨境鞋服店的交易流程。</p>
+<div class="heroLinks"><a class="action" href="#routes">查看下单流程 <svg class="ico"><use href="#down"/></svg></a><a href="#references" class="small-link"><svg class="ico"><use href="#book"/></svg>资料来源</a></div></div>
+<figure class="illustration" id="drawing" aria-label="44 码的两个生产版本对比">
+<div class="shoe" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" fill="none" stroke="#172239" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+  <linearGradient id="snIvory" x1="0" y1="0" x2=".14" y2="1">
+    <stop stop-color="#f8f5eb"/><stop offset=".48" stop-color="#fffdf5"/><stop offset=".84" stop-color="#f4f1e8"/><stop offset="1" stop-color="#d0cfc9"/>
+  </linearGradient>
+  <linearGradient id="snGum" x1="0" y1="0" x2=".015" y2="1">
+    <stop stop-color="#c99763"/><stop offset=".38" stop-color="#f0c996"/><stop offset=".5" stop-color="#eed0a3"/><stop offset=".87" stop-color="#dba56e"/><stop offset="1" stop-color="#bd8450"/>
+  </linearGradient>
+  <linearGradient id="snSuede" x1=".25" x2=".55" y2="1">
+    <stop stop-color="#d6dbdf"/><stop offset=".3" stop-color="#e3e6e7"/><stop offset="1" stop-color="#b2bdc6"/>
+  </linearGradient>
+  <linearGradient id="snLace" x2="0" y2="1">
+    <stop stop-color="#fffffd"/><stop offset=".5" stop-color="#faf8ee"/><stop offset="1" stop-color="#d2cfc2"/>
+  </linearGradient>
+  <linearGradient id="snCollar" x2="0" y2="1"><stop stop-color="#525760"/><stop offset="1" stop-color="#151f30"/></linearGradient>
+  <pattern id="snGrain" width="9" height="8" patternUnits="userSpaceOnUse" stroke-width=".65">
+    <path d="m1 4 1-1m3 4 1-1M6 2l1 1" stroke="#424c62" opacity=".35"/><path d="M1 6h1m1-5h1m3 4h1" stroke="white"/>
+  </pattern>
+  <pattern id="snRubber" width="7" height="6" patternUnits="userSpaceOnUse" stroke-width=".65">
+    <path d="m0 1.5 3.5 3 3.5-3M0-1.5l3.5 3 3.5-3M0 4.5l3.5 3 3.5-3" stroke="#936133" opacity=".5"/>
+  </pattern>
+  <path id="snToe" d="M25 208Q31 174 82 164Q105 160 141 157L203 134Q215 134 222 149L225 158L193 171Q174 178 178 193L193 232L104 226Z"/>
+  <path id="snHeel" d="M552 92L596 83Q607 108 603 125Q603 150 616 183L615 220L509 224Q511 187 552 168Q566 162 567 146Z"/>
+  <path id="snSole" d="M22 201Q37 208 77 213C193 227 289 221 365 216C457 208 549 210 610 203Q619 201 621 209L622 246Q622 255 610 258C556 270 471 265 396 266L254 272Q144 278 68 265Q31 258 22 238Q15 225 17 209Q17 202 22 201Z"/>
+  <path id="snBand" d="M208 143Q250 126 316 77L353 49Q366 44 382 62L395 77Q390 98 362 108L238 168Q223 174 212 159Z"/>
+  <g id="snEye" stroke-width="1.2">
+    <circle r="9" cy="1.5" fill="#c6c2b7" stroke="none"/><circle r="8.2" fill="#e0e0dc"/><circle r="5.6" fill="#31394a"/>
+    <path d="M-3 6A6 6 0 0 0 5 4" stroke="white"/>
+  </g>
+  <g id="snTies">
+    <use href="#snEye"/>
+    <path d="M-3 1C-11-8-20-12-25-19Q-31-28-20-30Q-13-31 3-5Q7 3-3 1Z" fill="url(#snLace)" stroke-width="1.6"/>
+    <path d="M-2-3L-21-24M-1-7L-15-23" stroke="#989589" stroke-width="1" stroke-dasharray="1 2"/>
+    <path d="M-5-6L-23-23" stroke="#fff" stroke-width="1.8"/>
+  </g>
+</defs>
+<g stroke-width="2.3">
+  <path fill="url(#snCollar)" d="M360 53C421 53 429 85 488 65Q539 47 562 56L547 129L414 123Z"/>
+  <path fill="#a3a3a2" d="M407 73Q445 89 484 75L519 67L470 103L427 102Z"/>
+  <path fill="url(#snIvory)" d="M195 142Q269 116 325 61L315 44Q309 35 317 31L346 22Q356 20 363 30L393 65L408 103L241 181Z"/>
+  <path d="M318 38L345 29Q353 27 358 33L382 60M325 52L348 43L359 49" stroke-width="1" stroke-dasharray="3 2"/>
+  <path d="M324 45L349 36" stroke="#2557e9" stroke-width="2.5"/>
+  <path d="M218 135Q241 119 259 121M247 115Q263 102 285 105M274 99Q292 86 306 87M302 80L330 64" stroke-width="8" stroke="#6c7176"/>
+  <path d="M218 135Q241 119 259 121M247 115Q263 102 285 105M274 99Q292 86 306 87M302 80L330 64" stroke-width="5" stroke="#eeeade"/>
+  <path fill="url(#snIvory)" d="M26 210Q30 184 65 167C97 148 157 155 211 130Q264 111 319 75L357 48Q366 42 387 58C421 87 463 100 526 65Q559 47 577 54Q596 59 598 94L601 124Q601 153 615 190L612 225L240 245L91 231Z"/>
+  <path d="M387 61Q442 109 527 69Q555 54 575 57" stroke="#fff" stroke-width="3"/>
+  <path d="M389 74Q447 120 535 76Q568 60 591 75" stroke="#616775" stroke-width="1.5"/>
+  <path d="M389 79Q447 125 536 80Q563 68 587 76" stroke="#616775" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M373 99Q412 101 451 107C490 112 517 94 547 105Q552 132 539 149Q499 170 471 218L230 227Q228 196 211 170Z" fill="url(#snIvory)" stroke-width="1.5"/>
+  <path d="M386 105L454 112C495 116 515 101 543 109M537 114L537 137Q536 147 527 150Q489 170 466 213M225 176Q233 190 236 212" stroke-width="1.2" stroke-dasharray="2 3" stroke="#757f8b"/>
+  <path d="M329 214Q375 154 415 139Q449 129 501 129Q453 142 388 214" fill="#e4e5e1" stroke="#566170" stroke-width="1.5"/>
+  <path d="M338 212Q384 154 421 142L462 134Q428 145 381 211" stroke-width="1" stroke-dasharray="3 2" stroke="#7b828d"/>
+  <path d="M286 221Q306 199 329 157Q343 129 365 106L394 117Q360 167 339 220Z" fill="url(#snIvory)" stroke-width="1.5"/>
+  <path d="M298 214Q319 187 336 153Q348 128 365 113M388 118Q355 168 334 214" stroke-width="1" stroke-dasharray="3 2" stroke="#656d7d"/>
+  <path d="M422 182L452 159" stroke-width="2" stroke="#2452d8"/>
+  <g fill="#667181" stroke="none">
+    <circle cx="277" cy="177" r="1.8"/><circle cx="290" cy="171" r="1.8"/><circle cx="303" cy="165" r="1.8"/>
+    <circle cx="274" cy="189" r="1.8"/><circle cx="287" cy="183" r="1.8"/><circle cx="300" cy="177" r="1.8"/>
+    <circle cx="458" cy="179" r="1.8"/><circle cx="470" cy="172" r="1.8"/>
+  </g>
+  <use href="#snHeel" fill="url(#snSuede)" stroke-width="1.6"/>
+  <use href="#snHeel" fill="url(#snGrain)" stroke="none"/>
+  <path d="M559 99Q576 144 569 158Q568 168 551 174Q520 190 516 210M562 96Q580 144 572 162Q570 171 554 177Q524 192 520 210" stroke-width="1" stroke-dasharray="3 2"/>
+  <path d="M508 74Q550 47 576 54Q596 59 599 100L558 110Q541 105 508 74Z" fill="url(#snIvory)" stroke-width="1.7"/>
+  <path d="M517 74Q544 99 558 104L594 95" stroke-dasharray="3 2" stroke-width="1.2"/>
+  <path d="M540 81Q555 94 568 92L590 86" stroke="#2652cf" stroke-width="3"/>
+  <path d="M92 163Q143 143 193 140Q233 103 267 115L262 140L165 172Z" fill="#fffcf1" stroke-width="1.4"/>
+  <use href="#snToe" fill="url(#snSuede)" stroke-width="1.8"/>
+  <use href="#snToe" fill="url(#snGrain)" stroke="none"/>
+  <path d="M60 177Q77 169 140 163L207 140M216 156L190 166Q164 178 175 198L185 222M215 152L187 163Q161 175 171 199L180 222" stroke-width="1" stroke-dasharray="3 2"/>
+  <path d="M74 179Q113 169 134 178Q144 182 158 217" stroke="#f4f6f5" stroke-width="2"/>
+  <use href="#snBand" fill="url(#snSuede)" stroke-width="1.8"/>
+  <use href="#snBand" fill="url(#snGrain)" stroke="none"/>
+  <path d="M218 146Q270 123 322 82L355 55Q366 49 378 65L389 78Q381 94 360 103L235 163Q223 167 218 146Z" stroke-width="1" stroke-dasharray="3 2"/>
+  <use href="#snTies" x="235" y="145"/><use href="#snTies" x="260" y="132"/><use href="#snTies" x="285" y="119"/><use href="#snTies" x="310" y="105"/><use href="#snTies" x="335" y="90"/><use href="#snTies" x="359" y="74"/>
+  <use href="#snEye" x="379" y="80"/>
+  <path d="M54 203Q196 228 356 210L521 203L592 199" stroke-width="1.2" stroke-dasharray="3 3" stroke="#7c7e7d"/>
+  <use href="#snSole" fill="url(#snGum)"/>
+  <use href="#snSole" fill="url(#snRubber)" opacity=".82"/>
+  <path d="M23 208Q53 221 138 225Q236 232 363 222Q423 218 534 216L615 210" stroke="#ffe3b0" stroke-width="3"/>
+  <path d="M21 214C111 245 304 231 369 226Q416 222 534 220L617 214" stroke="#825c3c" stroke-width="1.1" stroke-dasharray="3 3"/>
+  <path d="M20 220C93 249 259 240 369 232Q429 228 538 226Q587 225 621 220" stroke="#775131" stroke-width="1.1"/>
+  <path d="M23 239Q40 256 104 261Q172 267 274 264Q371 258 459 258Q587 259 621 246" stroke="#493627" stroke-width="1.4"/>
+  <path d="M31 247Q48 260 111 265Q187 272 264 267Q369 263 481 262Q593 262 617 251" stroke-width="4.5" stroke-dasharray="1 6" stroke="#805532"/>
+  <path d="M589 230L589 244M594 229L594 243M599 228L599 242M604 227L604 241M609 226L609 240M614 225L614 239" stroke="#805532" stroke-width="1.3"/>
+</g>
+</svg>
+</div>
+<svg class="drawing" viewBox="0 0 620 377" aria-hidden="true">
+<g class="line"><path d="M23 304V356M595 263V356" stroke-dasharray="4 5" opacity=".6"/><path d="M23 342H221M397 342H595M23 335v14M595 335v14M28 337l-5 5 5 5M590 337l5 5-5 5M498 119l50-76h52"/></g>
+<circle class="spot" cx="498" cy="119" r="10"/><circle class="point" cx="498" cy="119" r="5"/>
+<text x="599" y="31" text-anchor="end">EU 44</text>
+<text id="measure" x="309" y="348" text-anchor="middle" style="font-weight:700;font-size:18px">290 mm</text></svg>
+<div class="fig-controls" role="group" aria-label="切换生产版本"><span>生产版本</span><button aria-pressed="false" data-batch="3">V3</button><button data-batch="4" aria-pressed="true">V4</button></div>
+<figcaption class="figcaption" id="batchNote" aria-live="polite">鞋内长示意 · 同为 EU 44，V4 比 V3 长 5 mm</figcaption>
+</figure></div></section>
+<section class="part" id="routes"><div class="wrap">
+<div class="row secTop"><div><div class="section-no">01 / ORDER FLOW</div><h2>三种下单方式</h2><p>在 mvtgats.com 查库存，选不同渠道，付款和售后也不同。</p></div>
+<div class="tabs" role="group" aria-label="切换下单方式">
+<button aria-pressed="true" aria-controls="direct"><svg class="ico"><use href="#bag"/></svg>独立商城</button>
+<button aria-pressed="false" aria-controls="quote"><svg class="ico"><use href="#chat"/></svg>客服询价</button>
+<button aria-pressed="false" aria-controls="agent"><svg class="ico"><use href="#box"/></svg>第三方代购</button></div></div>
+<article class="route-card" id="direct" data-section="独立商城 · 48 小时付款与 QC" data-keys="bestgats.com 订单 流水号 质检 物流">
+<div class="route-intro"><div class="overline">01 / DIRECT</div><h3>独立商城下单</h3><p>bestgats.com 是另一套交易页面。商城条款写明，提交订单后预留库存，转账后由商家人工核验。</p><a class="routeLink" href="https://bestgats.com/terms-and-conditions/">查看商城条款 <svg class="ico tiny"><use href="#upRight"/></svg></a></div>
+<ol class="path"><li><h4>选款并提交订单</h4><p>选择商品规格，验证邮箱，核对订单总额。提交后商城预留库存。</p></li>
+<li><h4>48 小时内提交交易号</h4><p>按订单页提示足额转账并填写流水号。商家核实到账后才进入备货。</p></li>
+<li><h4>看实物照片（QC）</h4><p>仓库拍摄这笔订单的实际商品。买家通过邮件查看，可要求补拍或换货。</p></li>
+<li><h4>确认发货，跟踪包裹</h4><p>买家确认后再发国际快递。运单号会写入订单，并通过邮件通知。</p></li></ol></article>
+<article class="route-card" id="quote" hidden data-section="客服询价 · WhatsApp 询价袋" data-keys="合并运费 多件 购物袋 Bag 联系客服">
+<div class="route-intro"><div class="overline">02 / QUOTE</div><h3>WhatsApp 询价</h3><p>mvtgats.com 的 Order Bag 用来整理需求，适合服装或多件合并报价。库存页本身不收款。</p><a class="routeLink" href="https://mvtgats.com/">查看库存页说明 <svg class="ico tiny"><use href="#upRight"/></svg></a></div>
+<ol class="path"><li><h4>整理询价清单</h4><p>按款式和尺码挑选商品，放入询价袋。此时尚未生成正式商城订单。</p></li><li><h4>补充收货信息</h4><p>填写目的地国家、数量、偏好付款方式及备注。无需在库存页填写银行卡信息。</p></li><li><h4>交给客服核价</h4><p>页面把所选商品整理成消息草稿，客服确认库存、总价和合并运费。</p></li><li><h4>核对交易条件</h4><p>付款前应确认实际收款方、订单凭证、发货与退换约定。后续聊天内容未公开。</p></li></ol></article>
+<article class="route-card" id="agent" hidden data-section="第三方代购 · 分段支付" data-keys="Superbuy 淘宝 Taobao Kakobuy GoatedBuy 转运 代理平台">
+<div class="route-intro"><div class="overline">03 / AGENT</div><h3>第三方平台代购</h3><p>库存页提供外部平台入口。以 Superbuy 公布的代购流程为例，采购与国际转运分开计费。</p><a class="routeLink" href="https://www.superbuy.com/cn/page/newguide/userguide/">查看平台说明 <svg class="ico tiny"><use href="#upRight"/></svg></a></div>
+<ol class="path"><li><h4>进入第三方平台</h4><p>平台自行决定可购买的商品和可用运输线路。外链不代表平台保证能承接。</p></li><li><h4>支付采购费用</h4><p>第一次支付通常包含商品费和中国境内运费，平台向卖方采购。</p></li><li><h4>中转仓收货</h4><p>货物先到平台仓库，按平台服务范围进行验货、暂存或合并打包。</p></li><li><h4>结算国际运费</h4><p>再选择可用的国际线路并支付相关费用，退换、理赔和运输限制以平台规则为准。</p></li></ol></article>
+<div class="footnote"><svg class="ico"><use href="#info"/></svg><span id="routeNote">商城条款规定，未付款且未提交交易号的订单 48 小时后失效。已提交交易号的订单在人工审核期间不会自动取消。</span></div>
+</div></section>
+<section class="part alt" id="experience"><div class="wrap"><div class="row secTop"><div><div class="section-no">02 / INTERACTION</div><h2>同一双鞋，不同尺码有不同状态</h2><p>试着选择 43 码，再换回 44 码，看看页面如何改变下一步操作。</p></div><span class="tag">库存页实测</span></div>
+<div class="split"><article id="sku-demo" class="inventory" data-section="尺码交互演示 · 现货与补货" data-keys="SKU 库存 订阅 通知 43 44">
+<div class="row"><div><div class="subline mono">GATS / BLACK</div><h3>黑色德训鞋</h3></div><span class="badge">交互示意</span></div>
+<div class="sizes" role="group" aria-label="选择示例尺码"></div>
+<div class="demoResult" aria-live="polite"><strong id="pick">EU 44 · 现货</strong><p id="pickText">原站显示可以询价或加入清单。是否预留库存，要看正式订单状态。</p></div>
+<p class="caption">按访问时的部分尺码状态演示，不连接商家库存，不会下单或发送邮件。</p></article>
+<div class="notes">
+<div id="filter" data-section="搜索与筛选 · Black 44 V4" data-keys="黑色 筛选 交互 分类 Gats Jeans Tee Hoodie Bag"><h3>组合搜索可以直接选中尺码</h3><p>实测输入「Black 44 V4」后出现两款商品，卡片自动选中 44 码。叠加现货筛选后只剩一款。切换到 T 恤分类时，尺码改成 XS、S、M、L。</p></div>
+<div id="mobile" data-section="桌面与移动端 · 页面布局" data-keys="样式 Manrope DM Mono CSS 颜色 手机"><h3>桌面左右排，手机上下看</h3><p>桌面正文约 940 px，左边是 280 px 方图，右边是尺码和操作区。主字体用 Manrope，价格和标签用 DM Mono。手机把图片移到上方，底栏固定联系、询价袋和相册入口。</p></div>
+<div id="album" data-section="相册与质检 · 两种照片" data-keys="QC Yupoo 又拍相册 私密 照片"><h3>公开相册和本单实拍用途不同</h3><p>Yupoo 公开相册用于选款。商城条款所说的 QC 照片对应买家的实际商品，付款核验后才能查看。两类图片不能相互替代。</p></div></div></div></div></section>
+<section class="part" id="payment"><div class="wrap">
+<div class="row secTop"><div><div class="section-no">03 / PAYMENT</div><h2>看到支付标志，钱在哪里付？</h2><p>库存页只记录付款偏好。交易站的公开说明是转账后人工核验，实际收款账户和自动扣款能力未核实。</p></div><span class="tag">依据公开条款</span></div>
+<div class="pays"><dl class="paylist">
+<div id="paypal" data-section="PayPal · 商业账单" data-keys="贝宝 收款 发票 银行卡"><dt>PayPal</dt><dd>库存页展示了 PayPal。对于有合法销售权的商品，符合条件的商户可用官方商业账单列明商品、运费和税费。原站具体用哪款产品尚不清楚。</dd></div>
+<div id="alipay" data-section="支付宝 · 支付偏好" data-keys="Alipay"><dt>支付宝</dt><dd>原站列有 Alipay。能否使用取决于实际商户、买家和支付产品。公开页看不到完整收银台。</dd></div>
+<div id="crypto" data-section="加密货币 · 大陆经营风险" data-keys="Crypto USDT 虚拟货币"><dt>加密货币</dt><dd>原站列有 Crypto。在中国大陆，虚拟货币不具有法偿性，不应作为货币流通使用。大陆经营者不建议采用这种收款方式。</dd></div>
+<div id="settlement" data-section="回款与对账 · 到账和结算" data-keys="提现 结汇 银行 退款 回调"><dt>到账与结算</dt><dd>流水号只能用于查账。商家应核实收款方、币种、金额与交易状态。以 PayPal 跨境收款为例，账户余额还可能高于可结算至境内银行的额度。</dd></div>
+</dl>
+<article class="calc" id="calculator" data-section="手续费试算 · 美元订单" data-keys="价格 费率 PayPal 手续费 4.4"><div class="row"><h3>手续费试算</h3><span class="monolabel">USD</span></div>
+<label for="price">订单金额（美元）</label><div class="money"><b>$</b><input type="number" id="price" min="0.01" max="9999999" step="0.01" inputmode="decimal" value="109" aria-describedby="feeRule"><span>USD</span></div>
+<div aria-live="polite"><div class="row fee"><span>示例费率 4.4% + $0.30</span><b id="fee" class="mono">$5.10</b></div><div class="row total"><span>预计扣费后金额</span><strong class="mono" id="net">$103.90</strong></div></div>
+<p id="feeRule">按照 <a href="https://www.paypal.com/c2/business/paypal-business-fees">PayPal 部分大陆商户协议</a>下的国际商业交易费率举例。未计汇兑、结算、退款等费用，原站实际费率未知。</p></article></div>
+<div class="risk" id="rights" data-section="经营风险 · 商品授权与收款" data-keys="商标 仿牌 版权 侵权 合规 审核 账户受限"><svg class="ico"><use href="#info"/></svg><span><b>商品授权需要单独核实。</b> 公开资料不足以判断商家的授权情况。PayPal <a href="https://www.paypal.com/c2/legalhub/paypal/acceptableuse-full?locale.x=zh_C2">禁止侵权商品交易</a>，违规可能导致收款受限或资金冻结。更换支付方式或服务器地区无法解决商品权利问题。</span></div>
+</div></section>
+<section class="part alt" id="data"><div class="wrap"><div class="row secTop"><div><div class="section-no">04 / INFRASTRUCTURE</div><h2>商品数据从哪里来？</h2><p>图片地址可以在网页上核对。库存由谁维护、多久更新一次，仍需商家确认。</p></div><span class="tag">页面实测与推断分列</span></div>
+<div class="evidence">
+<article class="panel" id="pictures" data-section="图片与库存来源 · Supabase" data-keys="服务器 数据库 图片存储 技术栈 数据源"><h3><svg class="ico"><use href="#pic"/></svg>已能确认的图片来源</h3><p>部分商品图片来自本站静态资源，部分使用 Supabase Storage 图片处理服务。这条线索只证明图片的存放与处理方式。</p><p>原站的库存数据库、同步接口、云厂商及实际部署地区均未确认。页面显示更新时间也无法证明库存实时同步。</p></article>
+<article class="panel" id="version" data-section="版本差异 · 库存同步" data-keys="SKU V3 V4 鞋内长 White Black 批次"><h3><svg class="ico"><use href="#dataIcon"/></svg>两个页面的版本标注有差异</h3><p>核对时，库存页的白色款把 42–44 码标为 V4，商城尺码表只把 42 码标为 V4。更新时间或维护方式都可能造成差异。</p><p>同类网站可以按款式、颜色、尺码和批次管理 SKU。初期由仓库导入表格，有库存系统后再对接授权接口，正式下单时重新校验。</p></article>
+</div>
+<div id="hosting" data-section="云服务器部署 · 三种月费方案" data-keys="Cloudflare AWS Lightsail 数据库 云服务 多少钱 硬件 成本 Vue"><h3 class="subheading">搭建同类网站的三种预算</h3>
+<div class="plans">
+<article class="panel plan"><strong>$0–5 <small>/ 月起</small></strong><h4>库存展示与询价</h4><p>Vue 静态前端搭配 Cloudflare Workers、D1 和 R2。小流量可先用免费额度，动态接口按需升级。</p><a href="https://developers.cloudflare.com/workers/platform/pricing/">Workers 价格 <svg class="ico tiny"><use href="#upRight"/></svg></a></article>
+<article class="panel plan"><strong>$12–24 <small>/ 月</small></strong><h4>独立云主机</h4><p>AWS Lightsail 的 2 GB 或 4 GB Linux 示例套餐。应用和数据库可以自行部署，需要自己管理更新、监控和备份。</p><a href="https://aws.amazon.com/lightsail/pricing/">Lightsail 价格 <svg class="ico tiny"><use href="#upRight"/></svg></a></article>
+<article class="panel plan"><strong>约 $30 <small>/ 月起</small></strong><h4>托管数据库与账号</h4><p>Workers 付费方案约 $5，Supabase Pro 约 $25 起。适合需要账号、权限管理和私有质检图片的场景。</p><a href="https://supabase.com/pricing">Supabase 价格 <svg class="ico tiny"><use href="#upRight"/></svg></a></article>
+</div><div class="footnote"><svg class="ico"><use href="#info"/></svg><span>以上为同类业务的搭建建议，不代表原站配置或实际支出。预算按美元估算，另计域名、邮件、备份、超额用量和支付费用。</span></div></div>
+</div></section>
+<section class="part" id="faq"><div class="wrap reading"><div><div class="section-no">05 / FAQ</div><h2>常见问题</h2><p>点开问题，查看简短回答。</p></div>
+<div class="faq">
+<details id="q1" data-section="为什么有两个网址？"><summary>为什么有两个网址？</summary><p>mvtgats.com 主要用来查尺码库存和选择购买渠道。bestgats.com 是独立交易站，可以下单、查订单和跟踪发货。两边部分品类有重叠，无法由此判断后台是否共用。</p></details>
+<details id="q2" data-section="加入购物袋会预留库存吗？"><summary>加入购物袋会预留库存吗？</summary><p>库存站的购物袋主要用来汇总询价。商城条款规定，提交正式订单后才预留库存。页面显示有货并不能保证之后还有货。</p></details>
+<details id="q3" data-section="付款后为什么还要提交交易号？"><summary>付款后为什么还要提交交易号？</summary><p>交易站公布的是人工核验流程，商家需要用交易号匹配订单与到账记录。已转账但状态尚未更新时，官方说明建议核对原单、联系支持人员，避免重复转账。</p></details>
+<details id="q4" data-section="QC 照片不满意可以退换吗？"><summary>QC 照片不满意可以退换吗？</summary><p>官网说明，国际发货前可要求补拍或申请更换。收货后出现错发、损坏等情况，需提供订单号和照片，退换资格、费用和期限要另行确认。</p></details>
+<details id="q5" data-section="多久能收到货？"><summary>48 小时是到货时间吗？</summary><p>48 小时指商城要求付款并提交交易号的时限。库存站另称现货通常 1–2 天准备质检照片，配送通常约 12–15 天。实际时间取决于实物确认、目的地和物流，未验证真实时效。</p></details>
+<details id="q6" data-section="用 AI 做同类网站要多久？"><summary>用 AI 做类似网站，难点在哪里？</summary><p>使用样例数据可以快速做出展示页。真正运营还需要稳定的商品数据、合法销售资质、可用的收款账户、对账、物流和售后。可以先验证展示与询价，再评估自动收款和订单系统。</p></details>
+</div></div></section>
+<section class="part alt" id="references"><div class="wrap reading"><div><div class="section-no">06 / SOURCES</div><h2>资料来源</h2><p>核对日期为 2026 年 12 月 15 日。<br>所有链接均在新窗口打开。</p></div>
+<div class="sources">
+<a href="https://mvtgats.com/">库存页与购买指南 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://bestgats.com/terms-and-conditions/">商城交易条款 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://bestgats.com/how-to-order/">订单、配送与退换说明 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://bestgats.com/privacy-policy/">商城隐私与质检照片说明 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://bestgats.com/product/white-gats/">白色款尺码及版本表 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://bestgats.com/product/green-gats/">V4 鞋内长数据 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://www.superbuy.com/cn/page/newguide/userguide/">Superbuy 代购流程 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://www.paypal.cn/portal/merchant/invoicing">PayPal 全球账单 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://www.paypal.cn/portal/merchant/rmb-transfer/faq">PayPal 跨境人民币结算 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://www.csrc.gov.cn/csrc/c100028/c7614318/content.shtml">八部门关于虚拟货币风险的通知 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://developers.cloudflare.com/d1/platform/pricing/">Cloudflare D1 价格 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+<a href="https://developers.cloudflare.com/r2/pricing/">Cloudflare R2 价格 <svg class="ico tiny"><use href="#upRight"/></svg></a>
+</div></div></section>
+</main>
+<footer><div class="wrap row"><p>独立公开资料分析，与商家无隶属关系。本页不接单、不收款，未验证真实交易与履约。</p><a class="inline linkback" href="#overview">回到顶部 ↑</a></div></footer>
+<dialog class="pop" id="searchDialog" aria-label="搜索报告"><div class="row popInput"><svg class="ico"><use href="#searchIcon"/></svg><input type="search" autocomplete="off" id="q" aria-label="搜索关键词" placeholder="搜索库存、PayPal、服务器……"><button aria-label="关闭搜索" data-close><svg class="ico"><use href="#close"/></svg></button></div><div id="results"></div></dialog>
+<dialog class="pop" id="sharing" aria-label="分享报告"><div class="popInner"><div class="row"><h3>分享这份报告</h3><button class="round" aria-label="关闭" data-close><svg class="ico"><use href="#close"/></svg></button></div><p class="caption" id="shareHint">复制地址即可分享给朋友。</p><input id="shareURL" aria-label="页面地址" readonly><button class="action" id="copyLink">复制链接</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const setChoice=(items,current)=>items.forEach(b=>b.setAttribute('aria-pressed',String(b===current)));
+all('a[href^="https://"]').forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"});
+all('svg').forEach(s=>s.setAttribute('aria-hidden','true'));
+const batches=all('[data-batch]');
+batches.forEach(b=>b.onclick=()=>{const old=b.dataset.batch==='3';setChoice(batches,b);$('#measure').textContent=old?'285 mm':'290 mm';$('#drawing').classList.toggle('v3',old);$('#batchNote').textContent=old?'鞋内长示意 · 同为 EU 44，V3 比 V4 短 5 mm':'鞋内长示意 · 同为 EU 44，V4 比 V3 长 5 mm'});
+const tabNotes={direct:$('#routeNote').textContent,quote:'客服询价不等于提交正式订单。商城的 48 小时规则是否适用于聊天订单，需要单独确认。',agent:'此处用一家代购平台的说明举例。其他平台的验货、运费和退换规则可能不同。'};
+const tabs=all('.tabs button');
+function toggleRoute(id){
+ const selected=tabs.find(b=>b.getAttribute('aria-controls')===id);
+ if(!selected)return;
+ setChoice(tabs,selected);all('.route-card').forEach(e=>e.hidden=e.id!==id);$('#routeNote').textContent=tabNotes[id]
+}
+tabs.forEach(b=>b.onclick=()=>{const id=b.getAttribute('aria-controls');toggleRoute(id);setHash(id)});
+function setHash(id){try{history.replaceState(null,'','#'+id)}catch{}}
+const sizeItems=[40,41,42,43,44,45,46,47];
+for(const n of sizeItems){
+ const o=n===41||n===43;
+ const b=document.createElement('button');b.className=o?'low':'';b.setAttribute('aria-pressed',String(n===44));b.innerHTML=n+'<small>'+(o?'补货中':'有现货')+'</small>';
+ b.onclick=()=>{setChoice(all('.sizes button'),b);$('#pick').textContent='EU '+n+' · '+(o?'补货中':'现货');$('.demoResult').classList.toggle('warn',o);$('#pickText').textContent=o?'原站禁用加入询价袋，转为询问补货。到货提醒弹窗会预选该尺码。':'原站显示可以询价或加入清单。是否预留库存，要看正式订单状态。'};
+ $('.sizes').append(b)
+}
+const dollars=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+function calculate(){const p=$('#price'),value=p.valueAsNumber;if(!p.value||!p.validity.valid||!Number.isFinite(value)){ $('#fee').textContent='—';$('#net').textContent='金额无效';return }
+ const cents=Math.round(value*100),charge=Math.round(cents*44/1000)+30;
+ $('#fee').textContent=dollars(charge);$('#net').textContent=charge>cents?'金额过小':dollars(cents-charge);
+}
+$('#price').oninput=calculate;calculate();
+function menuOpen(is){$('#nav').classList.toggle('open',is);$('#menu').setAttribute('aria-expanded',String(is));$('#menu').setAttribute('aria-label',is?'收起目录':'展开目录');$('#menu use').setAttribute('href',is?'#close':'#menuIcon')}
+$('#menu').onclick=()=>menuOpen(!$('#nav').classList.contains('open'));document.addEventListener('click',e=>{if(!e.target.closest('#menu'))menuOpen(false)});
+const links=all('#nav a'),sections=links.map(a=>$(a.getAttribute('href')));
+function current(){let idx=0;sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=125)idx=i});links.forEach((a,i)=>{a.classList.toggle('on',idx===i);if(i===idx)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})}
+let pending=false;window.addEventListener('scroll',()=>{if(!pending){pending=true;requestAnimationFrame(()=>{current();pending=false})}},{passive:true});current();
+function reveal(el,move){
+ if(el.matches('.route-card'))toggleRoute(el.id);if(el.tagName==='DETAILS')el.open=true;
+ const dest=el.matches('.route-card')?$('#routes'):el;
+ if(move){dest.scrollIntoView({block:'start'});dest.tabIndex=-1;dest.focus({preventScroll:true});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+}
+function restore(){const el=document.getElementById(location.hash.slice(1));if(el?.hasAttribute('data-section'))reveal(el,true)}
+window.addEventListener('hashchange',restore);restore();
+const results=$('#results'),searchDialog=$('#searchDialog'),q=$('#q');
+const items=all('[data-section]').map(el=>{const title=el.dataset.section,body=el.textContent.replace(/\s+/g,' ').trim();return {el,title,body,key:(title+' '+body+' '+(el.dataset.keys||'')).toLowerCase()}});
+function search(){
+ const keywords=q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+ const found=keywords.length?items.filter(i=>keywords.every(k=>i.key.includes(k))):['direct','quote','agent','sku-demo','calculator','hosting'].map(id=>items.find(i=>i.el.id===id));
+ results.replaceChildren();
+ for(const {el,title,body} of found){
+ const a=document.createElement('a'),t=document.createElement('strong'),desc=document.createElement('p');
+ a.href='#'+el.id;t.textContent=title;desc.textContent=body.replace(title,'').replace(/^0\d \/ (DIRECT|QUOTE|AGENT)/,'').slice(0,100);a.append(t,desc);
+ a.onclick=e=>{e.preventDefault();searchDialog.close();setHash(el.id);reveal(el,true)};results.append(a)
+ }
+ if(!found.length){const p=document.createElement('p');p.className='empty';p.textContent='没有匹配结果，试试「库存」「支付」或「部署」。';results.append(p)}
+ results.scrollTop=0
+}
+$('#find').onclick=()=>{menuOpen(false);q.value='';search();searchDialog.showModal();q.focus()};q.oninput=search;
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)results.querySelector('a')?.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menuOpen(false);if((e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'))&&!e.target.matches('input')&&!$('dialog[open]')){e.preventDefault();$('#find').click()}});
+all('dialog').forEach(d=>d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});
+let timer;function note(msg){clearTimeout(timer);$('#toast').textContent=msg;$('#toast').classList.add('open');timer=setTimeout(()=>$('#toast').classList.remove('open'),2700)}
+$('#share').onclick=async()=>{if(!/^https?:$/.test(location.protocol)||['localhost','127.0.0.1'].includes(location.hostname)){note('当前为本地预览，可直接分享 HTML 文件');return}
+ const url=location.origin+location.pathname+location.hash;
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:document.title,url});return}catch(e){if(e.name==='AbortError')return}}
+ $('#shareURL').value=url;$('#sharing').showModal();$('#shareURL').select()
+};
+$('#copyLink').onclick=async()=>{try{await navigator.clipboard.writeText($('#shareURL').value);$('#sharing').close();note('链接已复制')}catch{$('#shareURL').focus();$('#shareURL').select();$('#shareHint').textContent='已选中地址，请手动复制。'}};
+</script>
+</body>
+</html>
